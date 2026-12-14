@@ -189,7 +189,18 @@
   }
 
   async function openPetOrb() {
-    /* Mascota = solo el orbe DOM (sin ventana rectangular PiP) */
+    /* Mascota de escritorio nativa (solo el orbe, sobre todas las ventanas).
+       Si el puente no responde, respaldo: orbe flotante dentro de la página. */
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 2500);
+      const r = await fetch(window.Agent.base() + "/api/command", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "open_pet" }), signal: ctl.signal,
+      });
+      clearTimeout(t);
+      if (r.ok) { showToast("Mascota de escritorio activa: solo el orbe, sobre tus ventanas."); return; }
+    } catch {}
     openPetDom();
     return;
     if (!("documentPictureInPicture" in window)) { openPetDom(); return; }
@@ -507,6 +518,24 @@
     ? `Hola de nuevo, ${U.memory.name}. Estaba esperando tu comando.`
     : "Hola. Soy Vexor. Decime tu nombre o tocá el micrófono y decí «Vexor».");
   bubble("sys", 'Atajo: tecla "H" oculta / muestra el chat');
+
+  /* Latido con el puente: estado para la mascota + comandos desde la mascota */
+  setInterval(async () => {
+    const base = window.Agent?.base(); if (!base) return;
+    try {
+      await fetch(base + "/api/state", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: U.state, talking: U.talking }),
+      });
+      const r = await fetch(base + "/api/commands");
+      if (r.ok) {
+        const d = await r.json();
+        for (const c of d.commands || []) {
+          if (c.type === "toggle_listen") window.Voice.toggleListen();
+        }
+      }
+    } catch {}
+  }, 2500);
   /* Detecta el puente agente sin bloquear el arranque */
   window.Agent?.health().then((h) => {
     const dot = $("#conn-dot");

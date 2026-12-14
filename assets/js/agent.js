@@ -22,7 +22,7 @@ window.Agent = (() => {
   }
 
   async function health() {
-    try { return await fetchJSON("/api/health", {}, 1800); }
+    try { return await fetchJSON("/api/health", {}, 4000); }
     catch { return null; }
   }
 
