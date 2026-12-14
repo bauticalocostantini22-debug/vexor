@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VEXOR — Sistema Inteligente</title>
+  <meta name="description" content="Vexor funcional en el navegador: núcleo ígneo azul y dorado, voz en español, comandos, memoria y HUD profesional.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='%2304060f'/><circle cx='12' cy='12' r='4' fill='%23e8b84b'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: { obsidian:'#04060f', graphite:'#0b1220', ultra:'rgb(var(--ultra-rgb) / <alpha-value>)', ultradeep:'#173d7a', gold:'rgb(var(--gold-rgb) / <alpha-value>)', silver:{ DEFAULT:'#c9d4e8', dim:'#8498b8' } },
+        fontFamily: { sans:['Inter','system-ui','sans-serif'], display:['Orbitron','Inter','sans-serif'], mono:['"JetBrains Mono"','monospace'] }
+      } }
+    };
+  </script>
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="min-h-dvh bg-obsidian font-sans text-zinc-100 antialiased overflow-x-hidden">
+  <!-- Fondo ambiental -->
+  <div class="pointer-events-none fixed inset-0 bg-court-glow" aria-hidden="true"></div>
+  <div class="pointer-events-none fixed inset-0 bg-grid-faint" aria-hidden="true"></div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="sticky top-0 z-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+    <div class="mx-auto flex h-16 max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-6">
+      <div class="flex items-center gap-3">
+        <span class="grid h-10 w-10 place-items-center rounded-full border border-ultra/40 bg-ultra/10 shadow-[0_0_22px_rgb(var(--ultra-rgb)/0.45)]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8.5 9 10l3-1.8L15 10l5-1.5-1.8 4.2a3.2 3.2 0 0 1-2.4 4.1H8.2a3.2 3.2 0 0 1-2.4-4.1L4 8.5Z" fill="#9fb4d8"/><circle cx="9" cy="12.2" r="1.35" fill="#e8b84b"/><circle cx="15" cy="12.2" r="1.35" fill="#e8b84b"/></svg>
+        </span>
+        <div class="leading-none">
+          <p class="font-display text-lg font-bold tracking-[0.32em] text-white">VEXOR</p>
+          <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.3em] text-silver-dim">Sistema inteligente</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="status-pill" class="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-300 sm:inline-flex">
+          <span id="status-dot" class="h-2 w-2 rounded-full bg-zinc-400"></span><span id="status-text">En espera</span>
+        </span>
+
+        <!-- Núcleo único (sin cara) -->
+        <div class="flex items-center rounded-full border border-white/12 bg-white/[0.04] p-1" role="group" aria-label="Modo visual: núcleo">
+          <button id="mode-orb" class="mode-btn is-active" aria-pressed="true" title="Núcleo ígneo">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/></svg>
+            <span class="hidden sm:inline">Núcleo</span>
+          </button>
+        </div>
+
+        <button id="pet-btn" class="icon-btn" aria-label="Abrir orbe flotante tipo mascota" title="Mascota flotante (sigue sobre otras ventanas)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-18 12 12)"/><circle cx="19" cy="6.5" r="1.4" fill="#e8b84b" stroke="none"/></svg>
+        </button>
+        <button id="chat-toggle-btn" class="icon-btn" aria-pressed="true" aria-label="Mostrar u ocultar el chat" title="Mostrar / ocultar chat (H)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="mute-btn" class="icon-btn" aria-pressed="false" aria-label="Silenciar voz" title="Silenciar voz">
+          <svg id="mute-icon-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round"/></svg>
+          <svg id="mute-icon-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke-linejoin="round"/><path d="m16 9 5 6m0-6-5 6" stroke-linecap="round"/></svg>
+        </button>
+        <button id="settings-btn" class="icon-btn" aria-label="Abrir configuración" title="Configuración">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative grid gap-4 px-4 pb-32 pt-4 sm:px-6 lg:block lg:h-[calc(100dvh-4rem)] lg:overflow-hidden lg:px-0 lg:pt-0 lg:pb-0">
+    <!-- ===== Panel izquierdo: sistema + memoria ===== -->
+    <aside class="rail order-2 space-y-4 lg:absolute lg:left-6 lg:top-24 lg:z-20 lg:w-60 lg:space-y-3">
+      <section class="panel" aria-label="Estado del sistema">
+        <h2 class="panel-title">Sistema <span class="text-ultra">// HUD-01</span></h2>
+        <div class="mt-4 space-y-4">
+          <div><div class="mb-1.5 flex justify-between text-xs"><span class="text-zinc-400">Procesador</span><span id="m-cpu-v" class="font-mono text-silver">--%</span></div><div class="bar"><span id="m-cpu" class="bar-fill"></span></div></div>
+          <div><div class="mb-1.5 flex justify-between text-xs"><span class="text-zinc-400">Memoria</span><span id="m-ram-v" class="font-mono text-silver">--%</span></div><div class="bar"><span id="m-ram" class="bar-fill"></span></div></div>
+          <div><div class="mb-1.5 flex justify-between text-xs"><span class="text-zinc-400">Red</span><span id="m-net-v" class="font-mono text-silver">--%</span></div><div class="bar"><span id="m-net" class="bar-fill bar-fill-red"></span></div></div>
+          <div><div class="mb-1.5 flex justify-between text-xs"><span class="text-zinc-400">Núcleo</span><span id="m-core-v" class="font-mono text-silver">--°C</span></div><div class="bar"><span id="m-core" class="bar-fill bar-fill-red"></span></div></div>
+        </div>
+        <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-4 text-center">
+          <div><dt class="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Sesión</dt><dd id="uptime" class="mt-1 font-mono text-sm text-white">00:00</dd></div>
+          <div><dt class="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Comandos</dt><dd id="cmd-count" class="mt-1 font-mono text-sm text-white">0</dd></div>
+        </dl>
+        <div class="mt-5 border-t border-white/[0.07] pt-4">
+          <div class="flex items-center justify-between">
+            <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-zinc-500">Señal // Audio</p>
+            <span class="font-mono text-[10px] text-ultra">LIVE</span>
+          </div>
+          <canvas id="wave-canvas" class="mt-2 h-20 w-full rounded-lg bg-black/50 ring-1 ring-white/[0.08]" aria-label="Forma de onda de audio"></canvas>
+        </div>
+        <div class="mt-4 space-y-1.5 border-t border-white/[0.07] pt-4 font-mono text-[11px] tabular-nums">
+          <div class="flex justify-between"><span class="text-zinc-500">CPU_CORE</span><span id="d-cpu" class="text-silver">--%</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">MEM_ALLOC</span><span id="d-ram" class="text-silver">--%</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">NET_IO</span><span id="d-net" class="text-silver">--%</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">THERMAL</span><span id="d-core" class="text-ultra">--°C</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">MODE</span><span class="text-silver">ORBE/ROSTRO</span></div>
+        </div>
+      </section>
+
+      <section class="panel lg:hidden" aria-label="Reloj y fecha">
+        <h2 class="panel-title">Entorno</h2>
+        <p id="clock" class="mt-3 font-display text-4xl font-bold tabular-nums text-white">--:--</p>
+        <p id="date-line" class="mt-1 text-sm capitalize text-zinc-400">—</p>
+        <p id="greeting-line" class="mt-3 rounded-xl bg-ultra/[0.07] px-3 py-2.5 text-sm leading-relaxed text-zinc-300 ring-1 ring-ultra/20">Sistema listo. Decí “Vexor” o escribime un comando.</p>
+      </section>
+
+      <section class="panel lg:hidden" aria-label="Memoria">
+        <div class="flex items-center justify-between">
+          <h2 class="panel-title">Memoria</h2>
+          <button id="clear-memory" class="text-[11px] font-semibold text-zinc-500 transition hover:text-ultra">Limpiar</button>
+        </div>
+        <p class="mt-3 text-sm text-zinc-400">Usuario: <span id="mem-name" class="font-semibold text-white">sin registrar</span></p>
+        <ul id="mem-notes" class="mt-3 space-y-2 text-sm text-zinc-300"></ul>
+        <p id="mem-empty" class="mt-2 text-xs leading-relaxed text-zinc-600">Decile “recordá que…” y lo guardo acá, solo en tu navegador.</p>
+      </section>
+    </aside>
+
+    <!-- ===== Centro: escenario Orbe / Cara ===== -->
+    <section class="order-1 lg:absolute lg:inset-0" aria-label="Escenario principal">
+      <div id="stage" data-mode="orb" class="stage-bg relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-auto lg:h-full">
+        <span class="giant-word" aria-hidden="true">VEXOR</span>
+        <canvas id="orb-canvas" class="avatar-layer is-active" aria-label="Orbe neural de Vexor"></canvas>
+        <div class="scanlines pointer-events-none absolute inset-0"></div>
+        <div class="pointer-events-none absolute inset-0 shadow-[inset_0_0_110px_rgba(0,0,0,0.8)]"></div>
+        <span class="hud-corner corner-tl"></span><span class="hud-corner corner-tr"></span><span class="hud-corner corner-bl"></span><span class="hud-corner corner-br"></span>
+        <span class="pointer-events-none absolute left-4 top-4 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-400 backdrop-blur">Núcleo · <span id="stage-mode-label" class="text-ultra">Orbe</span></span>
+        <span id="stage-state" class="pointer-events-none absolute right-4 top-4 whitespace-nowrap rounded-full border border-white/10 bg-black/50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.26em] text-zinc-300 backdrop-blur">En espera</span>
+        <div class="pointer-events-none absolute bottom-5 left-5 max-w-[320px] sm:bottom-7 sm:left-7 lg:left-[300px]">
+          <p class="font-display text-[11px] font-bold tracking-[0.42em] text-ultra">VEXOR // HUD</p>
+          <p id="last-response" class="mt-2 text-balance text-[15px] font-medium leading-relaxed text-zinc-200 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">Soy Vexor. Hablame, escribime o tocá un comando rápido.</p>
+          <p id="heard-line" class="mt-1.5 min-h-[1.1rem] font-mono text-[11px] text-blue-300/80" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap lg:hidden">
+          <button class="quick-chip" data-cmd="¿Qué hora es?">Hora</button>
+          <button class="quick-chip" data-cmd="Modo orbe">Núcleo</button>
+          <button class="quick-chip" data-cmd="Modo mascota">Mascota flotante</button>
+          <button class="quick-chip" data-cmd="Capturá la pantalla">Ver pantalla</button>
+          <button class="quick-chip" data-cmd="Modo orbe">Ver orbe</button>
+          <button class="quick-chip" data-cmd="Estado del sistema">Estado</button>
+          <button class="quick-chip" data-cmd="Contame un chiste">Chiste</button>
+          <button class="quick-chip" data-cmd="¿Quién sos?">¿Quién sos?</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Derecha: conversación ===== -->
+    <aside id="chat-aside" class="order-3 transition-all duration-300 lg:absolute lg:right-6 lg:top-24 lg:z-20 lg:w-[350px]" aria-label="Conversación">
+      <section class="panel flex h-[420px] flex-col lg:h-[480px] lg:bg-black/50 lg:backdrop-blur-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="panel-title">Conversación</h2>
+          <span class="flex items-center gap-3">
+            <button id="chat-hide" class="text-[11px] font-bold uppercase tracking-widest text-zinc-500 transition hover:text-ultra" aria-label="Ocultar chat">Ocultar ›</button>
+            <span class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-500"><span id="conn-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Local</span>
+          </span>
+        </div>
+        <div id="chat-log" class="mt-4 flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite"></div>
+        <div class="mt-3 hidden flex-wrap gap-1.5 lg:flex" aria-label="Sugerencias rápidas">
+          <button class="quick-chip" data-cmd="¿Qué hora es?">Hora</button>
+          <button class="quick-chip" data-cmd="Modo orbe">Núcleo</button>
+          <button class="quick-chip" data-cmd="Modo mascota">Mascota flotante</button>
+          <button class="quick-chip" data-cmd="Capturá la pantalla">Ver pantalla</button>
+          <button class="quick-chip" data-cmd="Estado del sistema">Estado</button>
+          <button class="quick-chip" data-cmd="Contame un chiste">Chiste</button>
+        </div>
+        <p class="mt-3 border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-zinc-600">Probá: “me llamo Ana” · “recordá que tengo turno mañana” · “calculá 128 por 7” · “abrí YouTube” · “timer de 10 segundos”.</p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ===== Barra inferior de comando ===== -->
+  <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-6 sm:pb-4">
+    <form id="command-form" class="pointer-events-auto mx-auto flex max-w-3xl items-center gap-2 rounded-full border border-white/12 bg-black/65 px-2 py-2 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:gap-3" autocomplete="off">
+      <button type="button" id="mic-btn" class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ultra text-white shadow-[0_0_24px_rgb(var(--ultra-rgb)/0.45)] transition hover:bg-blue-500 active:scale-95" aria-pressed="false" aria-label="Activar micrófono con palabra clave Vexor" title="Escuchar con palabra clave «Vexor»">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke-linecap="round"/></svg>
+      </button>
+      <label class="relative flex-1">
+        <span class="sr-only">Escribile un comando a Vexor</span>
+        <input id="command-input" type="text" placeholder="Escribile un comando a Vexor…" class="h-12 w-full rounded-full border border-white/12 bg-white/[0.05] px-5 pr-16 text-[15px] text-white placeholder-zinc-500 outline-none transition focus:border-ultra/60 focus:bg-white/[0.07]">
+        <kbd class="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[10px] text-zinc-500 md:block">H = chat</kbd>
+      </label>
+      <button type="submit" class="clip-btn h-12 shrink-0 bg-white px-5 text-sm font-bold text-black transition hover:bg-silver sm:px-7" aria-label="Enviar comando">ENVIAR</button>
+    </form>
+    <p id="mic-hint" class="hidden pb-2 text-center text-[11px] font-semibold uppercase tracking-widest text-ultra">Escuchando… decí “Vexor” y tu comando</p>
+  </div>
+
+  <!-- ===== Configuración ===== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Configuración de Vexor">
+    <div class="animate-pop w-full max-w-md rounded-3xl border border-white/12 bg-graphite p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-xl font-bold tracking-widest text-white">CONFIGURACIÓN</h2>
+        <button id="settings-close" class="icon-btn" aria-label="Cerrar configuración">✕</button>
+      </div>
+      <div class="mt-6 space-y-5 text-sm">
+        <label class="block"><span class="mb-1.5 block font-semibold text-zinc-300">Tu nombre</span>
+          <input id="set-name" type="text" placeholder="Ej.: Julián" class="w-full rounded-xl border border-white/12 bg-white/[0.05] px-4 py-2.5 text-white outline-none focus:border-ultra/60"></label>
+        <label class="block"><span class="mb-1.5 flex justify-between font-semibold text-zinc-300">Velocidad de voz <span id="set-rate-v" class="font-mono text-ultra">1.0×</span></span>
+          <input id="set-rate" type="range" min="0.7" max="1.3" step="0.05" value="1" class="w-full"></label>
+        <label class="block"><span class="mb-1.5 flex justify-between font-semibold text-zinc-300">Brillo de ojos <span id="set-glow-v" class="font-mono text-ultra">100%</span></span>
+          <input id="set-glow" type="range" min="0.4" max="1.6" step="0.1" value="1" class="w-full"></label>
+        <label class="block"><span class="mb-1.5 block font-semibold text-zinc-300">Personalidad</span>
+          <select id="set-persona" class="w-full rounded-xl border border-white/12 bg-[#14161d] px-4 py-2.5 text-white outline-none focus:border-ultra/60">
+            <option value="clasico">Vexor clásico (sarcástico y preciso)</option>
+            <option value="equilibrado">Equilibrado (menos sarcasmo)</option>
+            <option value="serio">Serio y directo</option>
+          </select></label>
+        <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <p class="font-semibold text-zinc-200">Paleta de colores</p>
+          <div id="preset-row" class="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Temas predefinidos">
+            <button class="preset-btn is-active" data-preset="azul-dorado" style="background:linear-gradient(135deg,#2f7bff 50%,#e8b84b 50%)" title="Azul y dorado"><span>Azul · Dorado</span></button>
+            <button class="preset-btn" data-preset="rojo-clasico" style="background:linear-gradient(135deg,#ff1e1e 50%,#ffb84d 50%)" title="Rojo clásico"><span>Rojo · Ámbar</span></button>
+            <button class="preset-btn" data-preset="violeta-cian" style="background:linear-gradient(135deg,#8b5cff 50%,#37e0ff 50%)" title="Violeta y cian"><span>Violeta · Cian</span></button>
+            <button class="preset-btn" data-preset="esmeralda-lima" style="background:linear-gradient(135deg,#10b981 50%,#a3e635 50%)" title="Esmeralda y lima"><span>Esmeralda · Lima</span></button>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-3">
+            <label class="text-xs font-semibold text-zinc-400">Color principal
+              <input id="set-primary" type="color" value="#2f7bff" class="mt-1 h-10 w-full cursor-pointer rounded-lg border border-white/15 bg-transparent" aria-label="Color principal"></label>
+            <label class="text-xs font-semibold text-zinc-400">Color de acento
+              <input id="set-accent" type="color" value="#e8b84b" class="mt-1 h-10 w-full cursor-pointer rounded-lg border border-white/15 bg-transparent" aria-label="Color de acento"></label>
+          </div>
+          <p class="mt-1.5 text-[11px] text-zinc-500">Se aplica al instante (interfaz, orbe y mascota) y se guarda.</p>
+        </div>
+        <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <p class="font-semibold text-zinc-200">Agente OpenJarvis <span class="text-xs font-normal text-zinc-500">(puente en tu PC)</span></p>
+          <p class="mt-1 text-xs leading-relaxed text-zinc-500">Puente `agent_bridge.py` (puerto 8767) → OpenJarvis/Ollama locales. Si no responde, sigo con el núcleo local.</p>
+          <div class="mt-3 flex gap-2">
+            <input id="set-backend" type="url" value="http://127.0.0.1:8767" class="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/40 px-3 py-2 font-mono text-xs text-zinc-200 outline-none focus:border-ultra/60">
+            <button id="test-backend" type="button" class="shrink-0 rounded-lg bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-ultra">PROBAR</button>
+          </div>
+          <p id="backend-status" class="mt-2 text-xs text-zinc-500">Sin probar.</p>
+        </div>
+      </div>
+      <button id="settings-save" class="clip-btn mt-6 w-full bg-ultra py-3 font-display text-base font-bold tracking-widest text-white transition hover:bg-blue-500">GUARDAR</button>
+    </div>
+  </div>
+
+  <button id="chat-show" class="shadow-[0_0_24px_rgb(var(--gold-rgb)/0.4)] hidden fixed bottom-24 right-4 z-40 items-center gap-2 rounded-full bg-ultra px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-500 lg:right-6 lg:top-24 lg:bottom-auto" aria-label="Mostrar chat">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" stroke-linejoin="round"/></svg>
+    Chat
+  </button>
+
+  <div id="toast-wrap" class="fixed bottom-24 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2" aria-live="polite"></div>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/orb.js"></script>
+  <script src="assets/js/voice.js"></script>
+  <script src="assets/js/agent.js"></script>
+  <script src="assets/js/brain.js"></script>
+  <script src="assets/js/hud.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
