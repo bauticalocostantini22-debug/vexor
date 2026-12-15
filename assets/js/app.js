@@ -370,7 +370,7 @@
       bubble("sys", "◉ Agente OpenJarvis: planificando…");
       window.setVexorState("tool");
       try {
-        const ag = await window.Agent.run(agentMessage, history);
+        const ag = await window.Agent.run(agentMessage, history, res.action?.type === "agent" ? "reparto" : "respaldo");
         if (ag && ag.reply) {
           (ag.steps || []).forEach((s) => bubble("sys", "▸ " + s));
           bubble("bot", ag.reply);

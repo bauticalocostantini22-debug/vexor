@@ -41,13 +41,13 @@ window.Agent = (() => {
     } finally { clearTimeout(t); }
   }
 
-  async function run(message, history = []) {
+  async function run(message, history = [], strategy = "respaldo") {
     try {
       return await fetchJSON("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history }),
-      }, 30000);
+        body: JSON.stringify({ message, history, strategy }),
+      }, 90000);
     } catch {
       return runCloud(message, history);
     }

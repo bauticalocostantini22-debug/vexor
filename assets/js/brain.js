@@ -205,8 +205,8 @@ window.Brain = (() => {
     if (s.includes("gracias")) return act("De nada. Es... un placer ser útil, aunque mi creador prefiera que no lo admita.");
 
     /* --- Modo agente: derivar al backend OpenJarvis --- */
-    if (s.includes("modo agente") || s.includes("usa el agente") || s.includes("usá el agente") || s.includes("consulta openjarvis") || s.includes("consultá openjarvis") || s.startsWith("agente:")) {
-      const q = raw.replace(/^.*?(agente:|modo agente|usa el agente|usá el agente|consulta openjarvis|consultá openjarvis)\s*/i, "").trim();
+    if (s.includes("modo agente") || s.includes("modo consejo") || s.includes("multiagente") || s.includes("consenso") || s.includes("reparto") || s.includes("usa el agente") || s.includes("usá el agente") || s.includes("consulta openjarvis") || s.includes("consultá openjarvis") || s.startsWith("agente:")) {
+      const q = raw.replace(/^.*?(agente:|modo agente|modo consejo|multiagente|consenso:|reparto:|usa el agente|usá el agente|consulta openjarvis|consultá openjarvis)\s*/i, "").trim();
       return act("Consulto a mi módulo agente OpenJarvis un segundo…", { type: "agent", message: q || raw });
     }
 
