@@ -201,6 +201,15 @@
       clearTimeout(t);
       if (r.ok) { showToast("Mascota de escritorio activa: solo el orbe, sobre tus ventanas."); return; }
     } catch {}
+    /* Protocolo vexor:// (registrado en Windows): Chrome pide «Abrir Vexor» y abre la mascota nativa */
+    try {
+      const fr = document.createElement("iframe");
+      fr.style.display = "none";
+      fr.src = "vexor://mascota";
+      document.body.appendChild(fr);
+      setTimeout(() => fr.remove(), 4000);
+    } catch {}
+    showToast("Si Chrome pregunta, tocá «Abrir Vexor»: se abre la mascota en tu escritorio.");
     openPetDom();
     return;
     if (!("documentPictureInPicture" in window)) { openPetDom(); return; }
