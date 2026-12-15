@@ -359,6 +359,7 @@
     window.setVexorState("thinking");
     await new Promise((r) => setTimeout(r, 420)); // respiro de procesador, teatral
     const res = window.Brain.respond(text);
+    const moodHint = /^__(timer_done|reminder)__/.test(text) ? "alerta" : /chiste|gracioso/i.test(text) ? "alegria" : undefined;
 
     /* --- Agente: si el cerebro local no alcanza, deriva a OpenJarvis --- */
     const wantsAgent = res.action?.type === "agent" || res.action?.type === "agentFallback";
@@ -397,7 +398,7 @@
       if (a.type === "pet") openPetOrb();
       if (a.type === "screenshot") { await captureScreen(); return; }
     }
-    window.Voice.speak(res.text);
+    window.Voice.speak(res.text, moodHint);
     window.refreshMemoryPanel?.();
   }
   window.addEventListener("vexor:command", (e) => handleCommand(e.detail, "voz"));
@@ -485,6 +486,8 @@
     } catch {}
   }
   function syncVoiceUI() {
+    const selEmo = $("#set-emotion");
+    if (selEmo) selEmo.value = U.memory.settings.emotion || "auto";
     const eng = U.memory.settings.voiceEngine || "browser";
     const selEng = $("#set-voice-engine");
     if (selEng) selEng.value = eng;
@@ -504,6 +507,9 @@
   });
   $("#set-piper-voice")?.addEventListener("change", (e) => {
     U.memory.settings.piperVoice = e.target.value; window.saveMemory();
+  });
+  $("#set-emotion")?.addEventListener("change", (e) => {
+    U.memory.settings.emotion = e.target.value; window.saveMemory();
   });
   $("#voice-preview")?.addEventListener("click", () => {
     window.Voice.speak("Hola, soy Vexor. Esta es mi voz, masculina y natural, sin sonar a robot.");
@@ -542,6 +548,7 @@
     U.memory.settings.voiceEngine = $("#set-voice-engine")?.value || U.memory.settings.voiceEngine;
     U.memory.settings.voiceURI = $("#set-browser-voice")?.value || "";
     U.memory.settings.piperVoice = $("#set-piper-voice")?.value || U.memory.settings.piperVoice;
+    U.memory.settings.emotion = $("#set-emotion")?.value || U.memory.settings.emotion || "auto";
     window.saveMemory();
     window.refreshMemoryPanel?.();
     closeSettings();

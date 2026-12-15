@@ -36,17 +36,43 @@ window.Voice = (() => {
     pickSpanishVoice();
   }
 
+  /* ---------- Emociones al hablar: sorpresa, confusión, enojo, alegría ---------- */
+  const EMOTIONS = {
+    neutral: { pitch: 0.95, rate: 1 },
+    sorpresa: { pitch: 1.28, rate: 1.1 },
+    confusion: { pitch: 1.08, rate: 0.92 },
+    enojo: { pitch: 0.72, rate: 1.14 },
+    alegria: { pitch: 1.18, rate: 1.06 },
+  };
+  function detectEmotion(text, hint) {
+    const forced = window.U?.memory?.settings?.emotion;
+    if (forced && forced !== "auto") return EMOTIONS[forced] ? forced : "neutral";
+    if (hint) return hint === "alerta" ? "sorpresa" : hint;
+    const t = text.toLowerCase();
+    if (/inaceptable|ridículo|ridiculo|absurdo|estoy harto|basta ya|jamás|nunca más/.test(t)) return "enojo";
+    if (/¡|increíble|increible|imposible|no puede ser|sorprendente|no lo puedo creer/.test(t)) return "sorpresa";
+    if (/\bhmm\b|¿eh\?|no entiendo|no comprendo|me confunde|no pude|sin conexión|sin conexion|no responde|disculp|perdón|perdon/.test(t)) return "confusion";
+    if (/jaja|gracioso|genial|encantado|qué bueno|que bueno|felicidades|excelente/.test(t)) return "alegria";
+    return "neutral";
+  }
+  function applyEmotionText(text, emotion) {
+    let out = text;
+    if (emotion === "confusion" && !/^hmm/i.test(out)) out = "Hmm... " + out;
+    if (emotion === "sorpresa" && out.endsWith(".") && !out.startsWith("¡")) out = "¡" + out.slice(0, -1) + "!";
+    return out;
+  }
+
   function markSpeakingStart() {
     speaking = true; window.U.talking = true;
     window.setVexorState("speaking"); stopRecognition();
   }
-  async function speakPiper(text, U, done) {
+  async function speakPiper(text, U, done, emotion = "neutral") {
     try {
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), 20000);
       const r = await fetch((window.Agent?.base() || "http://127.0.0.1:8767") + "/api/tts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, voice: U.memory.settings.piperVoice || "es_ES-davefx-medium" }),
+        body: JSON.stringify({ text, voice: U.memory.settings.piperVoice || "es_ES-davefx-medium", emotion }),
         signal: ctl.signal,
       });
       clearTimeout(t);
@@ -62,22 +88,42 @@ window.Voice = (() => {
       return true;
     } catch { return false; }
   }
-  function speakBrowser(text, U, done) {
+  function speakBrowser(text, U, done, emotion = "neutral") {
     if (!("speechSynthesis" in window)) { done(); return Promise.resolve(); }
     speechSynthesis.cancel();
-    const utt = new SpeechSynthesisUtterance(text);
-    utt.lang = "es-ES";
-    const v = pickSpanishVoice(); if (v) utt.voice = v;
-    utt.rate = U.memory.settings.rate || 1;
-    utt.pitch = 0.95; // masculina natural, sin pitch robótico
-    utt.onstart = markSpeakingStart;
-    utt.onend = done; utt.onerror = done;
-    speechSynthesis.speak(utt);
-    return new Promise((res) => utt.addEventListener("end", res, { once: true }));
+    const emo = EMOTIONS[emotion] || EMOTIONS.neutral;
+    const baseRate = U.memory.settings.rate || 1;
+    const voice = pickSpanishVoice();
+    const parts = text.match(/[^.!?]+[.!?…]+["']?\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [text];
+    return new Promise((resolve) => {
+      let i = 0;
+      const next = () => {
+        if (i >= parts.length) { done(); resolve(); return; }
+        const sentence = parts[i];
+        const isLast = i === parts.length - 1;
+        const utt = new SpeechSynthesisUtterance(sentence);
+        utt.lang = "es-ES";
+        if (voice) utt.voice = voice;
+        let pitch = emo.pitch;
+        let rate = emo.rate * baseRate;
+        if (emotion === "sorpresa") pitch = Math.min(1.5, pitch + i * 0.07);
+        if (emotion === "confusion" && isLast) pitch = Math.min(1.45, pitch + 0.18);
+        if (emotion === "enojo") pitch = Math.max(0.6, pitch - i * 0.03);
+        if (emotion === "alegria") rate *= 1 + i * 0.02;
+        utt.pitch = pitch;
+        utt.rate = rate;
+        utt.onstart = markSpeakingStart;
+        utt.onend = () => { i++; next(); };
+        utt.onerror = () => { i++; next(); };
+        speechSynthesis.speak(utt);
+        if (i === 0) markSpeakingStart();
+      };
+      next();
+    });
   }
 
   /* Habla con el motor elegido (Piper local o navegador); mueve orbe vía U.talking */
-  function speak(text) {
+  function speak(text, hint) {
     const U = window.U;
     let finished = false;
     const done = () => {
@@ -91,10 +137,12 @@ window.Voice = (() => {
     const clean = text.replace(/\s+/g, " ").trim();
     if (U.muted) { done(); return Promise.resolve(); }
     stopSpeaking();
+    const emotion = detectEmotion(clean, hint);
+    const prepared = applyEmotionText(clean, emotion);
     if (U.memory.settings.voiceEngine === "piper") {
-      return speakPiper(clean, U, done).then((ok) => { if (!ok) return speakBrowser(clean, U, done); });
+      return speakPiper(prepared, U, done, emotion).then((ok) => { if (!ok) return speakBrowser(prepared, U, done, emotion); });
     }
-    return speakBrowser(clean, U, done);
+    return speakBrowser(prepared, U, done, emotion);
   }
 
   function stopSpeaking() {
