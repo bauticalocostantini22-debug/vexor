@@ -13,7 +13,7 @@ const defaultMemory = {
   chatHidden: false,
   muted: false,
   commandsCount: 0,
-  settings: { rate: 1, glow: 1, persona: "clasico", backend: "http://127.0.0.1:8767", theme: { preset: "azul-dorado", primary: "#2f7bff", accent: "#e8b84b" } },
+  settings: { rate: 1, glow: 1, persona: "clasico", backend: "http://127.0.0.1:8767", voiceEngine: "browser", voiceURI: "", piperVoice: "es_ES-davefx-medium", theme: { preset: "azul-dorado", primary: "#2f7bff", accent: "#e8b84b" } },
 };
 let memory;
 try {

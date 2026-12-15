@@ -455,6 +455,52 @@
       $$(".preset-btn").forEach((b) => b.classList.remove("is-active"));
     }));
 
+  function fillBrowserVoices() {
+    const sel = $("#set-browser-voice"); if (!sel) return;
+    const vs = window.Voice?.listVoices() || [];
+    if (!vs.length) { sel.innerHTML = '<option value="">Cargando voces del sistema…</option>'; return; }
+    const cur = U.memory.settings.voiceURI || window.Voice.pickSpanishVoice()?.voiceURI || vs[0].voiceURI;
+    sel.innerHTML = vs.map((v) => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join("");
+    sel.value = cur;
+  }
+  async function loadPiperVoices() {
+    try {
+      const r = await fetch(window.Agent.base() + "/api/voices");
+      if (!r.ok) return;
+      const d = await r.json();
+      const sel = $("#set-piper-voice");
+      if (sel && d.voices?.length) {
+        sel.innerHTML = d.voices.map((v) => `<option value="${v}">${v}</option>`).join("");
+        sel.value = U.memory.settings.piperVoice || d.voices[0];
+      }
+    } catch {}
+  }
+  function syncVoiceUI() {
+    const eng = U.memory.settings.voiceEngine || "browser";
+    const selEng = $("#set-voice-engine");
+    if (selEng) selEng.value = eng;
+    $("#row-browser-voice")?.classList.toggle("hidden", eng !== "browser");
+    $("#row-piper-voice")?.classList.toggle("hidden", eng !== "piper");
+    fillBrowserVoices();
+    const selP = $("#set-piper-voice");
+    if (selP) selP.value = U.memory.settings.piperVoice || "es_ES-davefx-medium";
+    loadPiperVoices();
+  }
+  $("#set-voice-engine")?.addEventListener("change", (e) => {
+    U.memory.settings.voiceEngine = e.target.value;
+    window.saveMemory(); syncVoiceUI();
+  });
+  $("#set-browser-voice")?.addEventListener("change", (e) => {
+    U.memory.settings.voiceURI = e.target.value; window.saveMemory();
+  });
+  $("#set-piper-voice")?.addEventListener("change", (e) => {
+    U.memory.settings.piperVoice = e.target.value; window.saveMemory();
+  });
+  $("#voice-preview")?.addEventListener("click", () => {
+    window.Voice.speak("Hola, soy Vexor. Esta es mi voz, masculina y natural, sin sonar a robot.");
+  });
+  window.addEventListener("vexor:voices", fillBrowserVoices);
+
   function openSettings() {
     $("#set-name").value = U.memory.name || "";
     $("#set-rate").value = U.memory.settings.rate;
@@ -462,6 +508,7 @@
     $("#set-persona").value = U.memory.settings.persona;
     $("#set-backend").value = U.memory.settings.backend;
     syncThemeUI();
+    syncVoiceUI();
     syncSettingLabels();
     modal.classList.remove("hidden"); modal.classList.add("flex");
     $("#settings-close").focus();
@@ -483,6 +530,9 @@
     U.memory.settings.glow = Number($("#set-glow").value);
     U.memory.settings.persona = $("#set-persona").value;
     U.memory.settings.backend = $("#set-backend").value.trim().replace(/\/$/, "");
+    U.memory.settings.voiceEngine = $("#set-voice-engine")?.value || U.memory.settings.voiceEngine;
+    U.memory.settings.voiceURI = $("#set-browser-voice")?.value || "";
+    U.memory.settings.piperVoice = $("#set-piper-voice")?.value || U.memory.settings.piperVoice;
     window.saveMemory();
     window.refreshMemoryPanel?.();
     closeSettings();
