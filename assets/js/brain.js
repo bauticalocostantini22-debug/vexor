@@ -214,7 +214,7 @@ window.Brain = (() => {
     const fallbacks = [
       `Interesante. Procesé «${raw}» y lo clasifiqué como conversación. Soy más rápido con comandos como: la hora, estado del sistema, modo mascota, abrí YouTube, o calculá algo.`,
       "Mis circuitos locales cubren comandos directos. Preguntame la hora, pedime un cálculo, una búsqueda, o pedime mi orbe flotante.",
-      "Recibido. Sin backend de IA conectado respondo desde mi núcleo local. Probá: «recordá que...», «temporizador de 10 segundos» o «¿quién sos?».",
+      "Recibido. Desde mi núcleo local puedo con la hora, cálculos, memoria, temporizadores y búsquedas. Probá: «recordá que...», «temporizador de 10 segundos» o «¿quién sos?».",
     ];
     return act(pick(fallbacks), { type: "agentFallback" });
   }
